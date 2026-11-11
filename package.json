@@ -9,11 +9,13 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "db:reset": "npx supabase@3.1.0 db reset",
+    "db:seed": "node --conditions=react-server --import tsx scripts/seed.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@next/env": "^16.4.6",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "class-variance-authority": "^0.7.1",
@@ -36,6 +38,7 @@
     "eslint-config-next": "16.4.6",
     "prettier": "^3.10.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^3.2.7"
   }

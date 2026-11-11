@@ -20,6 +20,8 @@ Phase 0 foundation for a single-restaurant QR ordering and operations app. This 
 
 The app validates all required environment variables with Zod when the Node.js server starts and when server-side clients are created.
 
+The seed creates fake development users: `owner@tikkamehal.test`, `manager@tikkamehal.test`, `waiter@tikkamehal.test`, `kitchen@tikkamehal.test`, and inactive `inactive@tikkamehal.test`. Their passwords are dev-only values in `scripts/seed.ts`; never reuse them outside a local development project. The five raw QR tokens are printed only when their table records are first created. Save them at that time: the database stores only SHA-256 hashes, so rerunning the seed will not print existing tokens again.
+
 ## Commands
 
 - `npm run dev` — start the Next.js development server
