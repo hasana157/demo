@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "db:reset": "npx supabase@3.1.0 db reset",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
