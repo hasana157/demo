@@ -12,9 +12,9 @@ Phase 0 foundation for a single-restaurant QR ordering and operations app. This 
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local`.
-3. Set the development project's URL, anon key, and service-role key. Keep the service-role key server-only and never use a `NEXT_PUBLIC_` prefix.
+3. Start local services with `npx supabase start`, then copy `API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY`, and `DB_URL` from `npx supabase status -o env` into the corresponding variables. Keep the service-role key server-only and never use a `NEXT_PUBLIC_` prefix.
 4. Set `APP_ENV=development`.
-5. Start the local Supabase stack and apply migrations with `npm run db:reset`.
+5. Apply migrations with `npm run db:reset`.
 6. Seed development data with `npm run db:seed`.
 7. Run `npm run dev`.
 

@@ -1,0 +1,14 @@
+import { loadEnvConfig } from "@next/env";
+import { defineConfig } from "vitest/config";
+
+loadEnvConfig(process.cwd());
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["supabase/tests/**/*.test.ts"],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    fileParallelism: false,
+  },
+});
