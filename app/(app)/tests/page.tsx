@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { ClipboardList, Plus } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { TestRec, todayStr, uid } from "@/lib/types";
-import { prettyDate } from "@/lib/helpers";
+import { batchTeacherIds, prettyDate } from "@/lib/helpers";
 import PlanGate from "@/components/PlanGate";
 import { Avatar, Badge, Btn, Card, Empty, Field, PageHeader, Tone, inputCls, useToast } from "@/components/ui";
 
@@ -17,7 +17,7 @@ function TestsInner() {
   const isAdmin = session?.role === "admin";
   const { toast, show } = useToast();
 
-  const mine = isAdmin ? db.batches : db.batches.filter((b) => b.teacherId === session?.id);
+  const mine = isAdmin ? db.batches : db.batches.filter((b) => batchTeacherIds(b).includes(session?.id ?? ""));
   const individualStudents = db.students.filter((s) => s.active && (s.subjectTeachers ?? []).some((a) => isAdmin || a.teacherId === session?.id));
   const [picked, setPicked] = useState(params.get("batch") ?? (mine[0]?.id ?? (individualStudents.length ? "individual" : "")));
   const [individualStudentId, setIndividualStudentId] = useState("");
@@ -42,7 +42,14 @@ function TestsInner() {
 
   const individualAssignment = individualStudent?.subjectTeachers?.find((a) => isAdmin || a.teacherId === session?.id);
   const activeBatch = individualMode ? undefined : batch;
-  const defSubject = individualMode ? individualAssignment?.subject ?? "" : db.teachers.find((t) => t.id === activeBatch?.teacherId)?.subject ?? "";
+  const batchSubject = activeBatch?.teacherAssignments?.find((a) => a.teacherId === session?.id)?.subject ?? db.teachers.find((t) => t.id === activeBatch?.teacherId)?.subject ?? "";
+  const defSubject = individualMode ? individualAssignment?.subject ?? "" : batchSubject;
+  const allowedSubjects = isAdmin ? [] : Array.from(new Set((individualMode
+    ? (individualStudent?.subjectTeachers ?? []).filter((a) => a.teacherId === session?.id).map((a) => a.subject.trim())
+    : [
+        ...(activeBatch?.teacherAssignments ?? []).filter((a) => a.teacherId === session?.id).map((a) => a.subject.trim()),
+        ...(activeBatch?.teacherId === session?.id ? [db.teachers.find((t) => t.id === session?.id)?.subject.trim() ?? ""] : []),
+      ]).filter(Boolean)));
   const defTitle = `Daily Test ${db.tests.filter((t) => t.batchId === (individualMode ? "" : activeBatch?.id)).length + 1}`;
   const canSee = (t: TestRec) => t.batchId ? mine.some((b) => b.id === t.batchId) : (t.studentIds ?? []).some((id) => individualStudents.some((s) => s.id === id));
   const open = db.tests.find((t) => t.id === openId && canSee(t));
@@ -51,6 +58,7 @@ function TestsInner() {
   const create = () => {
     const subject = (subj ?? defSubject).trim();
     if (!subject) return show("Please enter the subject.");
+    if (!isAdmin && allowedSubjects.length > 0 && !allowedSubjects.includes(subject)) return show("Choose a subject assigned to you.");
     if (total <= 0) return show("Total marks must be greater than zero.");
     if (individualMode && !individualStudent) return show("Choose a student first.");
     const t: TestRec = { id: uid(), batchId: individualMode ? "" : activeBatch!.id, ...(individualMode ? { studentIds: [individualStudent!.id] } : {}), subject, title: (title ?? defTitle).trim() || defTitle, date, total, marks: {} };
@@ -94,8 +102,8 @@ function TestsInner() {
               {individualStudents.length > 0 && <option value="individual">Individual student</option>}
             </select>
           </Field>
-          {individualMode && <Field label="Student"><select className={inputCls} value={individualStudent?.id ?? ""} onChange={(e) => setIndividualStudentId(e.target.value)}>{individualStudents.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
-          <Field label="Subject"><input className={inputCls} value={subj ?? defSubject} onChange={(e) => setSubj(e.target.value)} /></Field>
+          {individualMode && <Field label="Student"><select className={inputCls} value={individualStudent?.id ?? ""} onChange={(e) => { setIndividualStudentId(e.target.value); setSubj(null); }}>{individualStudents.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>}
+          <Field label="Subject">{!isAdmin && allowedSubjects.length > 0 ? <select className={inputCls} value={subj ?? defSubject} onChange={(e) => setSubj(e.target.value)}>{allowedSubjects.map((s) => <option key={s} value={s}>{s}</option>)}</select> : <input className={inputCls} value={subj ?? defSubject} onChange={(e) => setSubj(e.target.value)} />}</Field>
           <Field label="Test title"><input className={inputCls} value={title ?? defTitle} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Date"><input className={inputCls} type="date" value={date} onChange={(e) => setDate(e.target.value || todayStr())} /></Field>
           <Field label="Total marks"><input className={inputCls} type="number" min={1} value={total} onChange={(e) => setTotal(Number(e.target.value) || 0)} /></Field>

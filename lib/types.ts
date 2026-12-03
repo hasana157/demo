@@ -28,6 +28,7 @@ export interface Batch {
   name: string;
   courseId: string;
   teacherId: string;
+  teacherAssignments?: { subject: string; teacherId: string }[];
   timing: string;
   monthlyFee: number;
   studentIds: string[];

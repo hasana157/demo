@@ -23,6 +23,7 @@ export default function BatchesPage() {
     name: "",
     courseId: db.courses[0]?.id ?? "",
     teacherId: db.teachers.find((t) => t.active)?.id ?? "",
+    teacherAssignments: [],
     timing: "",
     monthlyFee: 3000,
     studentIds: [],
@@ -34,9 +35,15 @@ export default function BatchesPage() {
       setError("A batch needs a name, a class and a teacher. Create a class and a teacher first if the lists are empty.");
       return;
     }
+    const drafts = editing.teacherAssignments ?? [];
+    if (drafts.some((a) => (!!a.subject.trim()) !== (!!a.teacherId))) {
+      setError("Choose both a subject and a teacher for each extra assignment, or remove the incomplete row.");
+      return;
+    }
+    const batch = { ...editing, teacherAssignments: drafts.filter((a) => a.subject.trim() && a.teacherId && a.teacherId !== editing.teacherId) };
     update((d) => ({
       ...d,
-      batches: isNew ? [...d.batches, editing] : d.batches.map((b) => (b.id === editing.id ? editing : b)),
+      batches: isNew ? [...d.batches, batch] : d.batches.map((b) => (b.id === editing.id ? batch : b)),
     }));
     setEditing(null);
   };
@@ -64,11 +71,12 @@ export default function BatchesPage() {
         action={<Btn onClick={() => { setEditing(blank()); setIsNew(true); setError(""); }}><Plus size={18} /> Add batch</Btn>}
       />
       {db.batches.length === 0 ? (
-        <Card><Empty icon={Layers} title="No batches yet">A batch is a group of students taught together at a set time by one teacher.</Empty></Card>
+        <Card><Empty icon={Layers} title="No batches yet">A batch is a group of students taught together at a set time by one or more teachers.</Empty></Card>
       ) : (
         <div className="space-y-4">
           {db.batches.map((b) => {
-            const teacher = db.teachers.find((t) => t.id === b.teacherId);
+            const teacherIds = Array.from(new Set([b.teacherId, ...(b.teacherAssignments ?? []).map((a) => a.teacherId)]));
+            const teacherLabel = [db.teachers.find((t) => t.id === b.teacherId)?.name, ...(b.teacherAssignments ?? []).map((a) => `${a.subject}: ${db.teachers.find((t) => t.id === a.teacherId)?.name ?? "Teacher"}`)].filter(Boolean).join(" · ");
             const course = db.courses.find((c) => c.id === b.courseId);
             const isOpen = open === b.id;
             const candidates = db.students.filter((s) => s.active && !b.studentIds.includes(s.id));
@@ -86,7 +94,7 @@ export default function BatchesPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-stone-600">
-                    <span className="flex items-center gap-1.5"><User size={14} /> {teacher?.name ?? "No teacher"}</span>
+                    <span className="flex items-center gap-1.5"><User size={14} /> {teacherLabel || teacherIds.map((id) => db.teachers.find((t) => t.id === id)?.name).filter(Boolean).join(", ") || "No teacher"}</span>
                     <span className="flex items-center gap-1.5"><Clock size={14} /> {b.timing || "No timing"}</span>
                     <span>{b.studentIds.length} students</span>
                   </div>
@@ -143,12 +151,28 @@ export default function BatchesPage() {
                 {db.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
-            <Field label="Teacher">
+            <Field label="Lead teacher">
               <select className={inputCls} value={editing.teacherId} onChange={(e) => setEditing({ ...editing, teacherId: e.target.value })}>
                 {db.teachers.length === 0 && <option value="">No teachers yet</option>}
                 {db.teachers.filter((t) => t.active || t.id === editing.teacherId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
+            <div>
+              <span className="mb-1.5 block text-sm font-medium text-stone-700">Additional subject teachers <span className="font-normal text-stone-400">(optional)</span></span>
+              <p className="mb-2 text-xs text-stone-500">Assign a subject to another teacher in this batch, such as English with Sir Ahsan and Maths with Ma’am Maryam.</p>
+              <div className="space-y-2">
+                {(editing.teacherAssignments ?? []).map((a, index) => (
+                  <div key={index} className="flex flex-col gap-2 rounded-xl bg-cream p-2 sm:flex-row">
+                    <input className={inputCls} placeholder="Subject" aria-label="Assigned subject" value={a.subject} onChange={(e) => setEditing({ ...editing, teacherAssignments: (editing.teacherAssignments ?? []).map((x, i) => i === index ? { ...x, subject: e.target.value } : x) })} />
+                    <select className={inputCls} aria-label="Subject teacher" value={a.teacherId} onChange={(e) => setEditing({ ...editing, teacherAssignments: (editing.teacherAssignments ?? []).map((x, i) => i === index ? { ...x, teacherId: e.target.value } : x) })}>
+                      <option value="">Choose teacher</option>{db.teachers.filter((t) => t.active && t.id !== editing.teacherId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                    <Btn variant="ghost" onClick={() => setEditing({ ...editing, teacherAssignments: (editing.teacherAssignments ?? []).filter((_, i) => i !== index) })}>Remove</Btn>
+                  </div>
+                ))}
+                <Btn variant="soft" size="sm" onClick={() => setEditing({ ...editing, teacherAssignments: [...(editing.teacherAssignments ?? []), { subject: "", teacherId: "" }] })}><Plus size={16} /> Add subject teacher</Btn>
+              </div>
+            </div>
             <Field label="Timing"><input className={inputCls} value={editing.timing} onChange={(e) => setEditing({ ...editing, timing: e.target.value })} placeholder="4:00 PM - 6:00 PM" /></Field>
             <Field label="Monthly fee (Rs.)"><input className={inputCls} type="number" min={0} value={editing.monthlyFee} onChange={(e) => setEditing({ ...editing, monthlyFee: Number(e.target.value) || 0 })} /></Field>
             {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

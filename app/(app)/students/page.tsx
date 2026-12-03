@@ -11,6 +11,8 @@ const blank = (): Student => ({ id: uid(), name: "", parentName: "", parentPhone
 export default function StudentsPage() {
   const { db, update, session } = useStore();
   const [q, setQ] = useState("");
+  const [batchFilter, setBatchFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | "all">("active");
   const [editing, setEditing] = useState<Student | null>(null);
   const [enrolled, setEnrolled] = useState<string[]>([]);
   const [isNew, setIsNew] = useState(false);
@@ -18,7 +20,12 @@ export default function StudentsPage() {
 
   if (session?.role !== "admin") return null;
 
-  const list = db.students.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const query = q.trim().toLowerCase();
+  const list = db.students
+    .filter((s) => !query || [s.name, s.parentName, s.parentPhone].some((value) => value.toLowerCase().includes(query)))
+    .filter((s) => statusFilter === "all" || (statusFilter === "active" ? s.active : !s.active))
+    .filter((s) => batchFilter === "all" || db.batches.some((b) => b.id === batchFilter && b.studentIds.includes(s.id)))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const activeCount = db.students.filter((s) => s.active).length;
 
   const openEdit = (s: Student, nw: boolean) => {
@@ -55,13 +62,22 @@ export default function StudentsPage() {
         sub={`${activeCount} active students. Add a student individually or enroll them in one or more batches.`}
         action={<Btn onClick={() => openEdit(blank(), true)}><Plus size={18} /> Add student</Btn>}
       />
-      <div className="relative mb-5 max-w-md">
-        <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-        <input className={`${inputCls} pl-9`} placeholder="Search students" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search students" />
+      <div className="mb-5 grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_10rem]">
+        <div className="relative">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+          <input className={`${inputCls} pl-9`} placeholder="Name, parent or phone number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search by student name, parent name or phone number" />
+        </div>
+        <select className={inputCls} value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} aria-label="Filter by batch">
+          <option value="all">All batches</option>{db.batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        <select className={inputCls} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="Filter by student status">
+          <option value="active">Active students</option><option value="inactive">Inactive students</option><option value="all">All statuses</option>
+        </select>
       </div>
+      <p className="-mt-3 mb-4 text-xs text-stone-500">Showing {list.length} of {db.students.length} students</p>
 
       {list.length === 0 ? (
-        <Card><Empty icon={GraduationCap} title={db.students.length ? "No student found" : "No students yet"}>{db.students.length ? "Try a different name." : "Add your first student and enrol them in a batch."}</Empty></Card>
+        <Card><Empty icon={GraduationCap} title={db.students.length ? "No students match these filters" : "No students yet"}>{db.students.length ? "Change your search or filters to see more students." : "Add your first student and enrol them in a batch."}</Empty></Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((s) => {

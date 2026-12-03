@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { Status, todayStr } from "@/lib/types";
-import { prettyDate } from "@/lib/helpers";
+import { batchTeacherIds, prettyDate } from "@/lib/helpers";
 import { Avatar, Badge, Btn, Card, Empty, Modal, PageHeader, Progress, inputCls, useToast } from "@/components/ui";
 
 const STATUSES: Status[] = ["Present", "Absent", "Late", "Leave"];
@@ -40,7 +40,7 @@ function AttendanceInner() {
   const { toast, show } = useToast();
 
   const myBatches = useMemo(
-    () => (isAdmin ? db.batches : db.batches.filter((b) => b.teacherId === session?.id)),
+    () => (isAdmin ? db.batches : db.batches.filter((b) => batchTeacherIds(b).includes(session?.id ?? ""))),
     [db.batches, isAdmin, session?.id]
   );
 

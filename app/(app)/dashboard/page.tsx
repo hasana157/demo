@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2, ClipboardList, Clock, Flag, GraduationCap, Layers, Sparkles, Users, Wallet, AlertCircle, School } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { enrollments, feeMessage, getFlags, rs } from "@/lib/helpers";
+import { batchTeacherIds, enrollments, feeMessage, getFlags, rs } from "@/lib/helpers";
 import { monthStr, todayStr } from "@/lib/types";
 import { Avatar, Badge, Btn, Card, Empty, PageHeader, Progress, Stat } from "@/components/ui";
 import CommButtons from "@/components/CommButtons";
@@ -20,7 +20,7 @@ export default function DashboardPage() {
 
   // ---------------- Teacher ----------------
   if (session.role === "teacher") {
-    const mine = db.batches.filter((b) => b.teacherId === session.id);
+    const mine = db.batches.filter((b) => batchTeacherIds(b).includes(session.id));
     const assignedStudents = new Set(mine.flatMap((b) => b.studentIds));
     const pendingAttendance = mine.filter((b) => b.studentIds.length > 0 && db.attendance.filter((a) => a.batchId === b.id && a.date === today && b.studentIds.includes(a.studentId)).length < b.studentIds.length);
     return (

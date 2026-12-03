@@ -31,6 +31,7 @@ export const smsLink = (phone: string, msg?: string) =>
   `sms:+${normalizePhone(phone)}${msg ? `?body=${encodeURIComponent(msg)}` : ""}`;
 
 export const rs = (n: number) => `Rs. ${n.toLocaleString("en-US")}`;
+export const batchTeacherIds = (batch: Batch) => Array.from(new Set([batch.teacherId, ...(batch.teacherAssignments ?? []).map((x) => x.teacherId).filter(Boolean)]));
 
 export const feeMessage = (studentName: string, due: number) =>
   `Assalam-o-Alaikum, this is a gentle reminder that ${studentName}'s monthly fee of ${rs(due)} is pending. Kindly submit it at your earliest convenience. Thank you.`;
