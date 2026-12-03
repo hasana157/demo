@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+body {
+  background: #faf7f2;
+  color: #30271e;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid #a98d6f;
+  outline-offset: 2px;
+}
+
+@keyframes school-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes school-tilt {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+.school-float { animation: school-float 3.8s ease-in-out infinite; transform-origin: center; }
+.school-student-left { animation: school-float 4.2s ease-in-out infinite; }
+.school-student-right { animation: school-float 4.2s ease-in-out -1.4s infinite; }
+.school-book { animation: school-tilt 3.8s ease-in-out infinite; transform-origin: center; }
+.school-pencil { animation: school-tilt 3s ease-in-out infinite; transform-origin: 470px 120px; }
+@media (prefers-reduced-motion: reduce) {
+  .school-float, .school-student-left, .school-student-right, .school-book, .school-pencil { animation: none; }
+}
