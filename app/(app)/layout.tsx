@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MoreHorizontal,
   MessageCircle,
   School,
   Shield,
@@ -54,6 +55,17 @@ const TEACHER_NAV: NavItem[] = [
   { href: "/tests", label: "Tests & marks", icon: ClipboardList },
 ];
 const PLATFORM_NAV: NavItem[] = [{ href: "/owner", label: "Platform", icon: Shield }];
+const ADMIN_MOBILE_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/students", label: "Students", icon: GraduationCap },
+  { href: "/attendance", label: "Attendance", icon: CalendarCheck },
+];
+const ADMIN_GROUP_START: Record<string, string> = {
+  "/dashboard": "OVERVIEW",
+  "/students": "PEOPLE",
+  "/classes": "ACADEMIC SETUP",
+  "/attendance": "DAILY OPERATIONS",
+};
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, session, academy, plan, db, logout, resetAll, updatePlatform } = useStore();
@@ -112,18 +124,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         const active = pathname.startsWith(n.href);
         const Icon = n.icon;
         return (
-          <Link
-            key={n.href}
-            href={n.href}
-            onClick={onClick}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-              active ? "bg-brand-100 text-brand-700" : "text-stone-600 hover:bg-stone-100"
-            }`}
-          >
-            <Icon size={18} />
-            <span className="flex-1">{n.label}</span>
-            {!!n.badge && <span className="rounded-full bg-peach-100 px-2 py-0.5 text-xs font-bold text-peach-700">{n.badge}</span>}
-          </Link>
+          <div key={n.href}>
+            {role === "admin" && ADMIN_GROUP_START[n.href] && <div className="mb-1 mt-4 px-3 text-[10px] font-extrabold tracking-[.14em] text-stone-400 first:mt-0">{ADMIN_GROUP_START[n.href]}</div>}
+            <Link href={n.href} onClick={onClick} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active ? "bg-brand-100 text-brand-700" : "text-stone-600 hover:bg-stone-100"}`}>
+              <Icon size={18} /><span className="flex-1">{n.label}</span>
+              {!!n.badge && <span className="rounded-full bg-peach-100 px-2 py-0.5 text-xs font-bold text-peach-700">{n.badge}</span>}
+            </Link>
+          </div>
         );
       })}
     </>
@@ -235,19 +242,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {children}
         </main>
 
-        {/* Mobile bottom bar (teachers) */}
-        {role === "teacher" && (
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-            {nav.map((n) => {
+        {/* Mobile bottom bar keeps each role's daily destinations close at hand. */}
+        {(role === "teacher" || role === "admin") && (
+          <nav className={`fixed inset-x-0 bottom-0 z-30 grid ${role === "admin" ? "grid-cols-4" : "grid-cols-3"} border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden`}>
+            {(role === "admin" ? ADMIN_MOBILE_NAV : nav).map((n) => {
               const active = pathname.startsWith(n.href);
               const Icon = n.icon;
               return (
                 <Link key={n.href} href={n.href} className={`flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-semibold ${active ? "text-brand-700" : "text-stone-500"}`}>
-                  <Icon size={22} />
+                  <Icon size={21} />
                   {n.label}
                 </Link>
               );
             })}
+            {role === "admin" && <button type="button" onClick={() => setOpen(true)} className={`flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-semibold ${open || !ADMIN_MOBILE_NAV.some((n) => pathname.startsWith(n.href)) ? "text-brand-700" : "text-stone-500"}`}><MoreHorizontal size={22} />More</button>}
           </nav>
         )}
       </div>

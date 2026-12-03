@@ -21,9 +21,17 @@ export default function DashboardPage() {
   // ---------------- Teacher ----------------
   if (session.role === "teacher") {
     const mine = db.batches.filter((b) => b.teacherId === session.id);
+    const assignedStudents = new Set(mine.flatMap((b) => b.studentIds));
+    const pendingAttendance = mine.filter((b) => b.studentIds.length > 0 && db.attendance.filter((a) => a.batchId === b.id && a.date === today && b.studentIds.includes(a.studentId)).length < b.studentIds.length);
     return (
       <>
-        <PageHeader title={`${greeting()}, ${session.name}`} sub="Here are your classes." />
+        <PageHeader title={`${greeting()}, ${session.name}`} sub={`${new Date(`${today}T12:00:00`).toLocaleDateString("en-PK", { weekday: "long", day: "numeric", month: "long" })} · Your classes and today's next steps.`} />
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat label="My classes" value={mine.length} icon={School} tone="lavender" />
+          <Stat label="My students" value={assignedStudents.size} icon={GraduationCap} tone="sky" />
+          <Stat label="Attendance to finish" value={pendingAttendance.length} hint="Today's classes" icon={CalendarCheck} tone={pendingAttendance.length ? "peach" : "sage"} />
+        </div>
+        {pendingAttendance.length > 0 && <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 border-peach-200 bg-peach-50 p-4"><div><div className="font-bold text-ink">Attendance needs your attention</div><p className="mt-0.5 text-sm text-stone-600">{pendingAttendance.length} class{pendingAttendance.length === 1 ? "" : "es"} still need attendance today.</p></div><Link href={`/attendance?batch=${pendingAttendance[0].id}`}><Btn><CalendarCheck size={17} /> Continue attendance</Btn></Link></Card>}
         {mine.length === 0 ? (
           <Card><Empty icon={School} title="No classes yet">Your academy owner has not assigned a batch to you yet.</Empty></Card>
         ) : (
@@ -102,13 +110,23 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-        <Stat label="Total students" value={db.students.filter((s) => s.active).length} hint={`Plan limit ${plan.maxStudents}`} icon={GraduationCap} tone="lavender" />
+        <Stat label="Active students" value={db.students.filter((s) => s.active).length} hint="Across all classes" icon={GraduationCap} tone="lavender" />
         <Stat label="Teachers" value={db.teachers.filter((t) => t.active).length} icon={Users} tone="sky" />
         <Stat label="Active batches" value={db.batches.length} icon={Layers} tone="sage" />
         <Stat label="Today's attendance" value={pct === null ? "-" : `${pct}%`} hint={todays.length ? `${todays.length} records` : "Not marked yet"} icon={CalendarCheck} tone="sage" />
         <Stat label="Fees collected" value={rs(collected)} hint="This month" icon={Wallet} tone="lavender" />
         <Stat label="Pending fees" value={rs(pendingTotal)} hint={`${pending.length} students`} icon={AlertCircle} tone="peach" />
       </div>
+
+      <section className="mt-6">
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-stone-500">Quick actions</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <Link href="/students"><Btn className="w-full" variant="soft"><GraduationCap size={17} /> Add student</Btn></Link>
+          <Link href="/attendance"><Btn className="w-full" variant="soft"><CalendarCheck size={17} /> Attendance</Btn></Link>
+          <Link href="/fees"><Btn className="w-full" variant="soft"><Wallet size={17} /> Fees</Btn></Link>
+          <Link href="/reports"><Btn className="w-full" variant="soft"><ClipboardList size={17} /> Reports</Btn></Link>
+        </div>
+      </section>
 
       {/* Flagged */}
       <section className="mt-8">
