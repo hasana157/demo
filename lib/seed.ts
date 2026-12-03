@@ -26,6 +26,7 @@ export function seedAcademyDB(): AcademyDB {
     parentName: `Parent of ${name.split(" ")[0]}`,
     parentPhone: `030055500${String(i + 1).padStart(2, "0")}`,
     active: true,
+    admittedAt: addDays(today, -(i + 1) * 3),
   }));
   db.teachers = [
     { id: "t1", name: "Ali Sir", phone: "03001234567", email: "ali@demo.com", password: "teacher123", subject: "Physics", active: true },

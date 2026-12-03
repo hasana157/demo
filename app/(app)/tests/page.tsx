@@ -91,11 +91,13 @@ function TestsInner() {
 
   return (
     <>
-      <PageHeader title="Tests & marks" sub="Create a daily test, enter marks and add a short remark for each student." />
+      <PageHeader title="Tests & marks" sub={isAdmin ? "View class test progress. Teachers enter marks and remarks." : "Create a test, enter marks and leave each student a quick remark."} />
 
+      {isAdmin && <Card className="mb-5 border-brand-200 bg-brand-50 p-4 text-sm text-brand-700">Test entry is assigned to teachers. You can review the saved marks and remarks here.</Card>}
+      {!isAdmin && (
       <Card className="mb-6 p-5">
         <h2 className="mb-4 font-bold text-ink">New test</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <Field label="Batch">
             <select className={inputCls} value={individualMode ? "individual" : (batch?.id ?? "")} onChange={(e) => { setPicked(e.target.value); setSubj(null); setTitle(null); }}>
               {mine.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -110,6 +112,7 @@ function TestsInner() {
         </div>
         <div className="mt-4"><Btn size="lg" onClick={create}><Plus size={18} /> Create and enter marks</Btn></div>
       </Card>
+      )}
 
       {open && (
         <Card className="mb-6 border-brand-300">
@@ -118,7 +121,7 @@ function TestsInner() {
               <h2 className="text-lg font-bold text-ink">{open.title} <span className="font-medium text-stone-500">&middot; {open.subject}</span></h2>
               <div className="text-sm text-stone-500">{prettyDate(open.date)} &middot; Total {open.total} marks</div>
             </div>
-            <Btn variant="sage" onClick={() => { setOpenId(null); show("Marks saved"); }}>Done</Btn>
+            <Btn variant="sage" onClick={() => { setOpenId(null); if (!isAdmin) show("Marks saved"); }}>{isAdmin ? "Close review" : "Done · marks saved"}</Btn>
           </div>
           <datalist id="remarks">{REMARKS.map((r) => <option key={r} value={r} />)}</datalist>
           <div className="grid gap-3 p-5 lg:grid-cols-2">
@@ -144,6 +147,7 @@ function TestsInner() {
                       placeholder="Marks"
                       aria-label={`Marks for ${s.name}`}
                       className={`${inputCls} w-24 text-center text-base font-bold`}
+                      disabled={isAdmin}
                       onBlur={(e) => {
                         const v = e.target.value.trim();
                         if (v === "") return setMark(open.id, sid, null);
@@ -163,6 +167,7 @@ function TestsInner() {
                       placeholder="Remark (optional)"
                       aria-label={`Remark for ${s.name}`}
                       className={`${inputCls} min-w-0 flex-1`}
+                      disabled={isAdmin}
                       onBlur={(e) => { if (e.target.value.trim() !== mk.remark) setRemark(open.id, sid, e.target.value); }}
                     />
                   </div>
@@ -195,8 +200,8 @@ function TestsInner() {
                   <Badge tone={pctTone(avg)}>{avg == null ? "-" : `${avg}%`}</Badge>
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <Btn variant="soft" size="sm" onClick={() => { setOpenId(t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Open / edit marks</Btn>
-                  <Btn variant="ghost" size="sm" className="text-red-600" onClick={() => del(t.id)}>Delete</Btn>
+                  <Btn variant="soft" size="sm" onClick={() => { setOpenId(t.id); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{isAdmin ? "View marks" : "Open / edit marks"}</Btn>
+                  {!isAdmin && <Btn variant="ghost" size="sm" className="text-red-600" onClick={() => del(t.id)}>Delete</Btn>}
                 </div>
               </Card>
             );

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2, ClipboardList, Clock, Flag, GraduationCap, Layers, Sparkles, Users, Wallet, AlertCircle, School } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { batchTeacherIds, enrollments, feeMessage, getFlags, rs } from "@/lib/helpers";
+import { admissionPaidFor, batchTeacherIds, enrollments, feeMessage, getFlags, rs } from "@/lib/helpers";
 import { monthStr, todayStr } from "@/lib/types";
 import { Avatar, Badge, Btn, Card, Empty, PageHeader, Progress, Stat } from "@/components/ui";
 import CommButtons from "@/components/CommButtons";
@@ -78,8 +78,9 @@ export default function DashboardPage() {
   // ---------------- Academy owner ----------------
   const enr = enrollments(db, month);
   const pending = enr.filter((e) => e.due > 0);
-  const pendingTotal = pending.reduce((a, e) => a + e.due, 0);
-  const collected = enr.reduce((a, e) => a + e.paid, 0);
+  const pendingAdmissions = db.students.map((s) => Math.max(0, (s.admissionFee ?? 0) - admissionPaidFor(db, s.id))).filter((due) => due > 0);
+  const pendingTotal = pending.reduce((a, e) => a + e.due, 0) + pendingAdmissions.reduce((a, due) => a + due, 0);
+  const collected = db.payments.filter((p) => p.month === month).reduce((a, p) => a + p.amount, 0);
   const todays = db.attendance.filter((a) => a.date === today);
   const presentCount = todays.filter((a) => a.status === "Present" || a.status === "Late").length;
   const pct = todays.length ? Math.round((presentCount / todays.length) * 100) : null;
@@ -114,16 +115,17 @@ export default function DashboardPage() {
         <Stat label="Teachers" value={db.teachers.filter((t) => t.active).length} icon={Users} tone="sky" />
         <Stat label="Active batches" value={db.batches.length} icon={Layers} tone="sage" />
         <Stat label="Today's attendance" value={pct === null ? "-" : `${pct}%`} hint={todays.length ? `${todays.length} records` : "Not marked yet"} icon={CalendarCheck} tone="sage" />
-        <Stat label="Fees collected" value={rs(collected)} hint="This month" icon={Wallet} tone="lavender" />
-        <Stat label="Pending fees" value={rs(pendingTotal)} hint={`${pending.length} students`} icon={AlertCircle} tone="peach" />
+        <Stat label="Fees collected" value={rs(collected)} hint="Tuition + admission this month" icon={Wallet} tone="lavender" />
+        <Stat label="Pending fees" value={rs(pendingTotal)} hint={`${pending.length + pendingAdmissions.length} fee items`} icon={AlertCircle} tone="peach" />
       </div>
 
       <section className="mt-6">
         <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-stone-500">Quick actions</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           <Link href="/students"><Btn className="w-full" variant="soft"><GraduationCap size={17} /> Add student</Btn></Link>
           <Link href="/attendance"><Btn className="w-full" variant="soft"><CalendarCheck size={17} /> Attendance</Btn></Link>
           <Link href="/fees"><Btn className="w-full" variant="soft"><Wallet size={17} /> Fees</Btn></Link>
+          <Link href="/expenses"><Btn className="w-full" variant="soft"><Wallet size={17} /> Expenses</Btn></Link>
           <Link href="/reports"><Btn className="w-full" variant="soft"><ClipboardList size={17} /> Reports</Btn></Link>
         </div>
       </section>
@@ -179,7 +181,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="mt-4 text-2xl font-extrabold tracking-tight text-ink">{rs(e.due)}</div>
-                <div className="text-xs text-stone-500">{e.paid > 0 ? `${rs(e.paid)} paid of ${rs(e.batch.monthlyFee)}` : "Due this month"}</div>
+                <div className="text-xs text-stone-500">{e.paid > 0 ? `${rs(e.paid)} paid of ${rs(e.fee)}` : "Due this month"}</div>
                 <div className="mt-4">
                   <CommButtons phone={e.student.parentPhone} message={feeMessage(e.student.name, e.due)} only={["wa", "call"]} waLabel="WhatsApp reminder" />
                 </div>

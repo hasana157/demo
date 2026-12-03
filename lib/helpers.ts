@@ -44,9 +44,13 @@ export function paidFor(db: AcademyDB, studentId: string, batchId: string, month
     .filter((p) => p.studentId === studentId && p.batchId === batchId && p.month === month)
     .reduce((a, p) => a + p.amount, 0);
 }
+export function admissionPaidFor(db: AcademyDB, studentId: string): number {
+  return db.payments.filter((p) => p.studentId === studentId && p.feeType === "admission").reduce((a, p) => a + p.amount, 0);
+}
 export interface Enrollment {
   batch: Batch;
   student: Student;
+  fee: number;
   paid: number;
   due: number;
 }
@@ -57,7 +61,8 @@ export function enrollments(db: AcademyDB, month: string): Enrollment[] {
       const student = db.students.find((s) => s.id === sid);
       if (!student) continue;
       const paid = paidFor(db, sid, batch.id, month);
-      out.push({ batch, student, paid, due: Math.max(0, batch.monthlyFee - paid) });
+      const fee = batch.studentFees?.[sid] ?? batch.monthlyFee;
+      out.push({ batch, student, fee, paid, due: Math.max(0, fee - paid) });
     }
   }
   return out;
@@ -212,8 +217,11 @@ export function studentReportLines(
   L.push("");
   L.push("## Fee status");
   const month = monthStr(from);
+  const admissionDue = Math.max(0, (s.admissionFee ?? 0) - admissionPaidFor(db, sid));
+  if (s.admissionFee) L.push(`Admission fee: ${admissionDue ? "Pending " + rs(admissionDue) : "Paid"}`);
   for (const b of db.batches.filter((x) => x.studentIds.includes(sid))) {
-    const due = Math.max(0, b.monthlyFee - paidFor(db, sid, b.id, month));
+    const fee = b.studentFees?.[sid] ?? b.monthlyFee;
+    const due = Math.max(0, fee - paidFor(db, sid, b.id, month));
     L.push(`${b.name}: ${due ? "Pending " + rs(due) : "Paid"}`);
   }
   const f = getFlags(db).find((x) => x.student.id === sid);

@@ -9,6 +9,7 @@ export interface Teacher {
   password: string;
   subject: string;
   active: boolean;
+  monthlySalary?: number;
 }
 export interface Student {
   id: string;
@@ -17,6 +18,9 @@ export interface Student {
   parentPhone: string;
   active: boolean;
   subjectTeachers?: { subject: string; teacherId: string }[];
+  admissionFee?: number;
+  admittedAt?: string;
+  leftAt?: string;
 }
 export interface Course {
   id: string;
@@ -32,6 +36,7 @@ export interface Batch {
   timing: string;
   monthlyFee: number;
   studentIds: string[];
+  studentFees?: Record<string, number>;
 }
 export interface AttRec {
   date: string;
@@ -53,6 +58,17 @@ export interface Payment {
   amount: number;
   date: string;
   note: string;
+  feeType?: "tuition" | "admission";
+}
+export interface Expense {
+  id: string;
+  month: string;
+  title: string;
+  category: "teacher-pay" | "rent" | "electricity" | "water" | "supplies" | "other";
+  amount: number;
+  paid: boolean;
+  date: string;
+  teacherId?: string;
 }
 export interface TestMark {
   m: number | null;
@@ -79,6 +95,7 @@ export interface AcademyDB {
   teacherAttendance: TeacherAtt[];
   tests: TestRec[];
   payments: Payment[];
+  expenses: Expense[];
 }
 export type DB = AcademyDB;
 
@@ -139,5 +156,6 @@ export const newAcademyDB = (): AcademyDB => ({
   teacherAttendance: [],
   tests: [],
   payments: [],
+  expenses: [],
 });
 export const EMPTY_DB: AcademyDB = newAcademyDB();

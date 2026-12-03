@@ -6,7 +6,7 @@ import { Teacher, uid } from "@/lib/types";
 import { Avatar, Badge, Btn, Card, Empty, Field, Modal, PageHeader, inputCls } from "@/components/ui";
 import CommButtons from "@/components/CommButtons";
 
-const blank = (): Teacher => ({ id: uid(), name: "", phone: "", email: "", password: "", subject: "", active: true });
+const blank = (): Teacher => ({ id: uid(), name: "", phone: "", email: "", password: "", subject: "", active: true, monthlySalary: 0 });
 
 export default function TeachersPage() {
   const { db, update, session, platform } = useStore();
@@ -55,7 +55,7 @@ export default function TeachersPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {db.teachers.map((t) => {
-            const bs = db.batches.filter((b) => b.teacherId === t.id);
+            const bs = db.batches.filter((b) => b.teacherId === t.id || (b.teacherAssignments ?? []).some((a) => a.teacherId === t.id));
             return (
               <Card key={t.id} className="p-5">
                 <div className="flex items-start gap-3">
@@ -92,9 +92,10 @@ export default function TeachersPage() {
 
       {editing && (
         <Modal title={isNew ? "Add teacher" : "Edit teacher"} onClose={() => setEditing(null)}>
-          <div className="space-y-4">
+          <div className="max-h-[75dvh] space-y-4 overflow-y-auto pr-1">
             <Field label="Full name"><input className={inputCls} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Ali Sir" /></Field>
             <Field label="Subject"><input className={inputCls} value={editing.subject} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="e.g. Physics" /></Field>
+            <Field label="Monthly salary (Rs.)" hint="Used to prefill the monthly payroll checklist. Optional."><input className={inputCls} type="number" min={0} value={editing.monthlySalary ?? 0} onChange={(e) => setEditing({ ...editing, monthlySalary: Number(e.target.value) || 0 })} /></Field>
             <Field label="Phone"><input className={inputCls} type="tel" value={editing.phone} onChange={(e) => setEditing({ ...editing, phone: e.target.value })} placeholder="03XX XXXXXXX" /></Field>
             <Field label="Login email"><input className={inputCls} type="email" value={editing.email} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></Field>
             <Field label="Login password" hint="Share this with the teacher. At least 6 characters.">

@@ -113,14 +113,20 @@ export default function BatchesPage() {
                       {b.studentIds.map((sid) => {
                         const s = db.students.find((x) => x.id === sid);
                         if (!s) return null;
-                        const paid = paidFor(db, sid, b.id, month) >= b.monthlyFee;
+                        const paid = paidFor(db, sid, b.id, month) >= (b.studentFees?.[sid] ?? b.monthlyFee);
                         return (
-                          <div key={sid} className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-3">
+                          <div key={sid} className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-3">
                             <Avatar name={s.name} size={36} />
                             <div className="min-w-0 flex-1">
                               <Link href={`/students/${sid}`} className="block truncate text-sm font-semibold text-ink hover:underline">{s.name}</Link>
                               <Badge tone={paid ? "sage" : "peach"}>{paid ? "Paid" : "Pending"}</Badge>
                             </div>
+                            <label className="w-28 text-[10px] font-semibold text-stone-500">Monthly fee
+                              <input className={`${inputCls} mt-1 h-10 px-2 text-sm`} type="number" min={0} defaultValue={b.studentFees?.[sid] ?? b.monthlyFee} aria-label={`Monthly fee for ${s.name}`} onBlur={(e) => {
+                                const fee = Math.max(0, Number(e.target.value) || 0);
+                                update((d) => ({ ...d, batches: d.batches.map((batch) => batch.id === b.id ? { ...batch, studentFees: { ...(batch.studentFees ?? {}), [sid]: fee } } : batch) }));
+                              }} />
+                            </label>
                             <button className="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50" onClick={() => setStudents(b.id, (ids) => ids.filter((x) => x !== sid))}>Remove</button>
                           </div>
                         );

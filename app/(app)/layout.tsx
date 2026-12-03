@@ -16,6 +16,7 @@ import {
   Menu,
   MoreHorizontal,
   MessageCircle,
+  Receipt,
   School,
   Shield,
   Users,
@@ -46,6 +47,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/tests", label: "Tests & marks", icon: ClipboardList },
   { href: "/reports", label: "Reports", icon: FileText },
   { href: "/fees", label: "Fees", icon: Wallet },
+  { href: "/expenses", label: "Expenses", icon: Receipt },
   { href: "/communication", label: "Communication", icon: MessageCircle },
   { href: "/billing", label: "Plan & billing", icon: CreditCard },
 ];

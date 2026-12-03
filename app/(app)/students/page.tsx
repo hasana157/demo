@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Phone, Plus, Search } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { Student, uid } from "@/lib/types";
+import { Student, todayStr, uid } from "@/lib/types";
 import { Avatar, Badge, Btn, Card, Empty, Field, Modal, PageHeader, inputCls } from "@/components/ui";
 
 const blank = (): Student => ({ id: uid(), name: "", parentName: "", parentPhone: "", active: true });
@@ -41,9 +41,16 @@ export default function StudentsPage() {
       setError("Student name and a valid parent phone number are required.");
       return;
     }
+    const previous = db.students.find((s) => s.id === editing.id);
+    const savedStudent: Student = {
+      ...editing,
+      admissionFee: Math.max(0, Number(editing.admissionFee) || 0),
+      admittedAt: isNew ? todayStr() : previous?.admittedAt,
+      leftAt: editing.active ? undefined : previous?.active ? todayStr() : previous?.leftAt,
+    };
     update((d) => ({
       ...d,
-      students: isNew ? [...d.students, editing] : d.students.map((s) => (s.id === editing.id ? editing : s)),
+      students: isNew ? [...d.students, savedStudent] : d.students.map((s) => (s.id === savedStudent.id ? savedStudent : s)),
       batches: d.batches.map((b) => {
         const has = b.studentIds.includes(editing.id);
         const want = enrolled.includes(b.id);
@@ -109,10 +116,11 @@ export default function StudentsPage() {
 
       {editing && (
         <Modal title={isNew ? "Add student" : "Edit student"} onClose={() => setEditing(null)}>
-          <div className="space-y-4">
+          <div className="max-h-[75dvh] space-y-4 overflow-y-auto pr-1">
             <Field label="Student name"><input className={inputCls} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Ahmed Khan" /></Field>
             <Field label="Parent name"><input className={inputCls} value={editing.parentName} onChange={(e) => setEditing({ ...editing, parentName: e.target.value })} /></Field>
             <Field label="Parent phone / WhatsApp" hint="Used for fee reminders and reports."><input className={inputCls} type="tel" value={editing.parentPhone} onChange={(e) => setEditing({ ...editing, parentPhone: e.target.value })} placeholder="03XX XXXXXXX" /></Field>
+            <Field label="One-time admission fee (Rs.)" hint="Optional. Record payment later from Fees."><input className={inputCls} type="number" min={0} value={editing.admissionFee ?? 0} onChange={(e) => setEditing({ ...editing, admissionFee: Number(e.target.value) || 0 })} /></Field>
               <div>
               <span className="mb-1.5 block text-sm font-medium text-stone-700">Enrollment</span>
               <div className="space-y-1 rounded-xl border border-stone-200 p-2">
